@@ -1,7 +1,12 @@
+.build/
+build/
+.swiftpm/
+*.xcodeproj
+backups/
+design-previews/
+.DS_Store
 *.gram
 *.gram.bin
-.DS_Store
 __pycache__/
 .rime-user/
-backups/
 .impeccable/

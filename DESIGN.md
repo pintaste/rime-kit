@@ -1,197 +1,91 @@
 ---
 name: 鼠须管配置
-description: 深色台面旁边一张纸，纸上是鼠须管的候选窗。
+description: 禅意悬浮舞台（Warm Minimalist Dock）— 暖石画布上居中悬浮的鼠须管候选窗，与底部悬浮控制坞。
+direction: D · 禅意悬浮舞台
+dials:
+  variance: 5
+  motion: 4
+  density: 5
+dna_donors:
+  - apple: "产品即主角的居中大舞台、胶囊形交互控件（999px）、单一克制品牌重音色"
+  - notion: "暖中性灰阶、1px 极轻语边框 rgba(31,36,33,0.10)、低透明度多层染色阴影"
 colors:
-  ink: "#141311"
-  paper: "#ece7df"
-  rail: "#1c1916"
-  hint: "#c9c2b8"
-  quiet: "#9c958b"
-  control: "#221f1c"
-  line: "#3a342c"
-  cream: "#f4efe8"
-  accent: "#f0c98a"
-  ok: "#b7d7b0"
-  err: "#f0a8a0"
-  stage: "#d7dbe3"
-  stage-dark: "#1c1f26"
-  placeholder: "#4a453e"
-  hair: "rgba(255, 255, 255, 0.06)"
-typography:
-  body:
-    fontFamily: "PingFang SC, Hiragino Sans GB, sans-serif"
-    fontSize: "15px"
-    fontWeight: 400
-    lineHeight: 1.45
-    letterSpacing: "-0.012em"
-  title:
-    fontFamily: "PingFang SC, Hiragino Sans GB, sans-serif"
-    fontSize: "20px"
-    fontWeight: 600
-    lineHeight: 1.3
-    letterSpacing: "-0.012em"
-  headline:
-    fontFamily: "PingFang SC, Hiragino Sans GB, sans-serif"
-    fontSize: "16px"
-    fontWeight: 600
-    lineHeight: 1.4
-    letterSpacing: "-0.012em"
-  label:
-    fontFamily: "PingFang SC, Hiragino Sans GB, sans-serif"
-    fontSize: "13px"
-    fontWeight: 400
-    lineHeight: 1.4
-  log:
-    fontFamily: "PingFang SC, Hiragino Sans GB, sans-serif"
-    fontSize: "12px"
-    fontWeight: 400
-    lineHeight: 1.45
-rounded:
-  control: "8px"
-  tab: "10px"
-  chip: "999px"
-spacing:
-  group: "10px"
-  rail: "18px"
-  pad: "28px"
-components:
-  button-deploy:
-    backgroundColor: "{colors.line}"
-    textColor: "{colors.cream}"
-    rounded: "{rounded.control}"
-    padding: "8px 10px"
-    height: "44px"
-  button-quiet:
-    backgroundColor: "{colors.rail}"
-    textColor: "{colors.cream}"
-    rounded: "{rounded.control}"
-    padding: "8px 10px"
-    height: "44px"
-  chip:
-    backgroundColor: "{colors.control}"
-    textColor: "{colors.hint}"
-    rounded: "{rounded.chip}"
-    padding: "0 14px"
-    height: "44px"
-  chip-selected:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.chip}"
-    height: "44px"
-  input:
-    backgroundColor: "{colors.control}"
-    textColor: "{colors.cream}"
-    rounded: "{rounded.control}"
-    padding: "8px 10px"
-    height: "44px"
+  stone: "#EAE7E1"
+  dock: "#FAF9F6"
+  tile: "#F3F1EC"
+  white: "#FFFFFF"
+  ink: "#1F2421"
+  muted: "#5C635E"
+  quiet: "#8C928E"
+  sage: "#3D6B59"
+  sage-dark: "#355E4E"
+  sage-soft: "rgba(61, 107, 89, 0.10)"
+  whisper: "rgba(31, 36, 33, 0.10)"
+  hair: "rgba(31, 36, 33, 0.07)"
+  ok: "#2F6F4E"
+  err: "#B84233"
 ---
 
-# Design System: 鼠须管配置
+# Design System: 鼠须管配置（禅意悬浮舞台 · Warm Minimalist Dock）
 
-## Overview
+## 1. Visual Theme & Atmosphere
 
-**Creative North Star: "墨色台面旁边的一张纸"**
+**核心意象：「暖石桌面上的居中候选窗与悬浮控制坞」**
 
-台面是深色的，用来放开关和句子。旁边那张纸是候选窗预览，纸的颜色跟着皮肤走，不跟台面走。这一套是从现有页面抽出来的，不是新选的视觉世界。
+界面完全取消传统侧边栏。整个窗口是一块柔和的暖石浅底（`#EAE7E1`），中央留出约 60% 空间只放两样东西：正在预览的鼠须管候选窗，以及下方的胶囊形真鼠须管试打框。所有设置收进底部一枚悬浮的暖白控制坞（`#FAF9F6`，圆角 `18px`），通过「配色 / 排版与字体 / 方案与模型」三段切换，让用户的注意力始终留在候选窗与打字手感上。
 
-密度偏高，因为同一屏要改外观，也要管方案。字是苹方，控件是 8px 圆角的深色块，选中的配色用一颗暖黄。
+## 2. Color Palette & Roles
 
-**Key Characteristics:**
+- **画布暖石** (`stone`, `#EAE7E1`)：窗口主底色与透明顶栏背景，温和不刺眼。
+- **控制坞暖白** (`dock`, `#FAF9F6`)：底部悬浮控制坞、试打胶囊、状态胶囊的底色。
+- **微凹色块底** (`tile`, `#F3F1EC`)：未选中的配色缩略块与分段底槽。
+- **纯白高光** (`white`, `#FFFFFF`)：选中态配色缩略块底色。
+- **墨绿深字** (`ink`, `#1F2421`)：主标题、正文、试打输入文字。
+- **次要灰绿** (`muted`, `#5C635E`)：辅助说明、标签、未选中 Tab 文字。
+- **弱提示灰** (`quiet`, `#8C928E`)：占位提示、次级元信息。
+- **鼠尾草绿** (`sage`, `#3D6B59`)：唯一品牌重音色，用于主按钮「保存外观」、选中 Tab、选中配色全边框、焦点环、已启用指示点。
+- **轻语边框** (`whisper`, `rgba(31, 36, 33, 0.10)`)：控制坞、胶囊与按钮的 `1px` 边界。
+- **语义色**：成功 `#2F6F4E`，错误 `#B84233`。
 
-- 台面深色，预览区单独换底。
-- 一个暖黄只用来表示「当前选中」和键盘焦点。
-- 会立刻写入的动作和只改预览的动作分成两组。
-- 状态用一句话，按钮只用动词。
+## 3. Typography Rules
 
-## Colors
+- **中文字体栈**：系统原生 `PingFang SC` / `Hiragino Sans GB`（不加载外部装饰中文字体）。
+- **数字与尺寸**：等宽数字（`monospacedDigit` / `SFMono`），用于字号、候选数、下载百分比。
+- **字重纪律**：只使用 Regular (400)、Medium (500)、Semibold (600)；**全界面禁用斜体**。
+- **层级**：窗口标题 `14pt Semibold`、控制坞 Tab `13pt Medium/Semibold`、正文/控件 `13pt–14pt`、辅助标签 `11.5pt–12pt`。
 
-台面用暖黑，文字用暖白，强调只用一处黄。
+## 4. Component Stylings
 
-### Primary
+- **顶栏**：透明融入暖石画布，左侧为窗口标题「鼠须管配置」，右侧为状态胶囊（`雾凇已启` / `万象已启`，点击直达「方案与模型」）、静默按钮「撤回」、鼠尾草绿主按钮「保存外观」（无未保存改动时降低透明度禁用）。
+- **试打胶囊**：居中 `380×44pt` 全圆角胶囊（`#FAF9F6`），内置原生 `NSTextField` 供系统真鼠须管试打，聚焦时显示 `2pt` 鼠尾草绿外环。
+- **底部悬浮控制坞**：最大宽 `920pt`、圆角 `18pt`、`#FAF9F6` 底、`1px` 轻语边。顶排左为三段切换（`配色` / `排版与字体` / `方案与模型`），右为快捷状态切换胶囊（`竖排/横排`、`N 候选`、`Npt`、当前字体名）。
+- **配色缩略块**：`96×80pt`、圆角 `12pt`，上方渲染该配色的真实微型候选窗（`1 中` `2 国`，使用皮肤真实底色与高亮色），下方显示配色名称。选中态使用 `#FFFFFF` 底 + `1.5pt` `#3D6B59` 全边框 + 轻微绿调阴影（**禁用左侧竖线装饰**）。
+- **状态提示**：常规加载成功不常驻占位；仅在出错、进行中或刚完成写入时弹出轻浮 Toast（3 秒自动收起）。
 
-- **暖黄** (`colors.accent`，`#f0c98a`)：当前配色芯片，以及键盘焦点环。不拿来做大面积底。
+## 5. Layout Principles
 
-### Neutral
+- 零侧边栏；单一纵向节奏：**透明顶栏 → 居中禅意舞台（~60% 高度）→ 底部悬浮控制坞**。
+- 最小窗口尺寸 `960×640`，默认 `1040×700`，左右留白对称，控件间距以 `4pt / 8pt / 12pt / 16pt / 24pt` 为刻度。
 
-- **墨** (`colors.ink`，`#141311`)：页面底，以及选中芯片上的字。
-- **纸白** (`colors.paper`，`#ece7df`)：台面上的正文。
-- **栏** (`colors.rail`，`#1c1916`)：右侧栏的底。
-- **说明** (`colors.hint`，`#c9c2b8`)：分组说明、状态。
-- **弱** (`colors.quiet`，`#9c958b`)：字段名和记录。
-- **控件** (`colors.control`，`#221f1c`)：输入、未选中芯片、分段的底。
-- **线** (`colors.line`，`#3a342c`)：边框，也是实心按钮的底。
-- **奶油** (`colors.cream`，`#f4efe8`)：按钮字，以及试打框的底。
-- **成功** (`colors.ok`，`#b7d7b0`)：做成了。
-- **失败** (`colors.err`，`#f0a8a0`)：没做成。
-- **试纸** (`colors.stage`，`#d7dbe3`)：浅色皮肤后面的预览底。
-- **夜纸** (`colors.stage-dark`，`#1c1f26`)：深色皮肤后面的预览底。
-- **占位** (`colors.placeholder`，`#4a453e`)：试打框里的示例字。
-- **发线** (`colors.hair`，`rgba(255, 255, 255, 0.06)`)：栏和配色区的分隔线。
+## 6. Depth & Elevation
 
-**The One Yellow Rule.** 暖黄只出现在「现在选中的配色」和焦点环上。不要用它做第二个主按钮。
+- **候选窗主体**：多层染色阴影（`0 16 40 rgba(31,36,33,0.14)` + `0 2 6 rgba(31,36,33,0.06)`），深色皮肤在暖石底上自然浮起。
+- **底部悬浮控制坞**：克制多层阴影（`0 10 30 rgba(31,36,33,0.07)` + `0 2 6 rgba(31,36,33,0.03)`）。
+- **常规控件**：平铺，仅靠底色差与 `1px` 轻语边框分层。
 
-## Typography
+## 7. Do's & Don'ts
 
-**Body Font:** 苹方（PingFang SC，其次 Hiragino Sans GB）
+- **Do**：用真实色样微型候选窗展示所有 23 套皮肤，让用户一眼看清配色。
+- **Do**：保持全窗口统一浅暖石主题，候选窗严格按皮肤自身配色渲染。
+- **Don't**：禁止使用侧边栏把所有控件堆成一长列。
+- **Don't**：禁止使用斜体、左侧竖线选中条、AI 紫蓝渐变或常驻「已载入」文案。
 
-**Character:** 系统里本来就有的中文，不另下一套展示字体。标题只比正文大一档。
+## 8. Responsive & Empty/Error States
 
-### Hierarchy
+- 窗口缩放时舞台保持居中并按比例缩放过宽的横排候选窗；底部控制坞水平居中并自适应边距。
+- 缺少鼠须管或未初始化 `~/Library/Rime` 时，在舞台上方优雅展示引导卡片与「重新检测」按钮。
 
-- **Title**（600，20px，字距 -0.012em）：页面名「鼠须管配置」。
-- **Headline**（600，16px）：「外观」「方案」。
-- **Body**（400，15px，行高 1.45）：控件里的字。
-- **Label**（400，13px）：说明、字段名、状态。
-- **Log**（400，12px，行高 1.45）：部署记录。
+## 9. Motion Philosophy
 
-## Layout
-
-宽屏是两列：左边预览和配色，右边 300px 的栏。栏内两组，组内间距 10px，组与组 18px。窄于 760px 时改成上下：预览、配色、栏。栏内边距 28px 22px。
-
-## Elevation & Depth
-
-平时是平的。层次靠底色差：页面、栏、控件三层。预览里的候选窗有一道阴影，那是候选窗自己的，不是台面的卡片。
-
-### Shadow Vocabulary
-
-- **候选窗**（`0 10px 28px rgba(0, 0, 0, 0.28)`）：只用于预览里的候选窗。
-
-**The Flat Desk Rule.** 按钮、芯片、输入框不加重阴影。
-
-## Shapes
-
-控件 8px，横排竖排的外框 10px，配色芯片是胶囊。
-
-## Components
-
-### Buttons
-
-- **Shape:** 8px。
-- **Primary:** 线色底、奶油字，高 44px。用于「保存外观」和方案动作。
-- **Quiet:** 透明底、同色边。用于「撤回上次写入」。
-- **Hover / Focus:** 按下缩小到 0.96；焦点是 2px 暖黄环。没有未保存的改动时，保存按钮变淡且不可按。
-
-### Chips
-
-- **Style:** 控件底、说明色字、胶囊。
-- **State:** 选中为暖黄底、墨色字。
-
-### Inputs / Fields
-
-- **Style:** 控件底、奶油字、8px、高 44px。试打框是奶油底、墨色字。
-- **Focus:** 2px 暖黄环。
-- **Disabled:** 透明度 0.55，光标保持默认，不用等待光标冒充加载。
-
-## Do's and Don'ts
-
-### Do:
-
-- **Do** 把「现在是什么」和「下一步按钮」分成两处。
-- **Do** 只改预览的控件和马上写入的控件分成「外观」和「方案」。
-- **Do** 用现有这些颜色变量，不要在台面上另写一套十六进制。
-
-### Don't:
-
-- **Don't** 把候选窗皮肤的颜色收进台面变量。预览必须照皮肤本身画，包括那套皮肤对比不够的时候。
-- **Don't** 用暖黄做大块背景。
-- **Don't** 为了这一页再造一套组件库。
+- 动效强度 `4/10`：使用克制的 `easeOut`（`160–220ms`），按钮按压微缩 `0.97`。
+- 皮肤切换、控制坞 Tab 切换平滑过渡；严格尊重系统 `accessibilityReduceMotion`。
