@@ -27,12 +27,12 @@ struct ContentView: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: viewModel.toastMessage)
         .foregroundStyle(DesignTokens.ink)
         .preferredColorScheme(.light)
-        .background(WindowChromeConfigurator(title: "鼠须管配置"))
+        .background(WindowChromeConfigurator(title: "RimeKit"))
     }
 
     private var topBar: some View {
         HStack(spacing: 12) {
-            Text("鼠须管配置").font(DesignTokens.appTitleFont).foregroundStyle(DesignTokens.ink)
+            Text("RimeKit").font(DesignTokens.appTitleFont).foregroundStyle(DesignTokens.ink)
             Spacer(minLength: 16)
             HStack(spacing: 6) {
                 statusPill(viewModel.icePillLabel, active: viewModel.iceEnabled && viewModel.iceInstalled)

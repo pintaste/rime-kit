@@ -10,7 +10,7 @@ struct RimeKitApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("鼠须管配置") {
+        WindowGroup("RimeKit") {
             ContentView(viewModel: viewModel)
                 .frame(minWidth: 960, minHeight: 640)
         }

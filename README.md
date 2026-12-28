@@ -1,14 +1,14 @@
-# 鼠须管配置
+# RimeKit
 
 macOS 鼠须管的原生配置应用（macOS 14+）。只需要已安装的鼠须管，不用打开终端，也不需要 Python、Node.js、`git` 或浏览器。左边预览候选窗并可直接用系统里的鼠须管试打，右边调整外观与方案。外观要点保存才写入；雾凇拼音和万象语法模型点了马上生效。不含个人配置。
 
 ## 安装与打开
 
-打开 `鼠须管配置.dmg`，把 `鼠须管配置.app` 拖进「应用程序」（Applications）文件夹即可。
+打开 `RimeKit.dmg`，把 `RimeKit.app` 拖进「应用程序」（Applications）文件夹即可。
 
 当前发布包使用本地自签名（ad-hoc），尚未加入 Apple Developer 签名与公证。首次打开如果遇到 macOS 提示「无法验证开发者」或被拦截，按下面任一方式放行即可：
 
-1. 在 Finder 中右键（或按住 Control 点击）`鼠须管配置.app`，选「打开」，在弹窗里再点「打开」。
+1. 在 Finder 中右键（或按住 Control 点击）`RimeKit.app`，选「打开」，在弹窗里再点「打开」。
 2. 如果直接双击后被拦截，打开「系统设置 → 隐私与安全性」，拉到底部找到拦截提示，点「仍要打开」。
 
 ## 使用方式
@@ -31,17 +31,17 @@ macOS 鼠须管的原生配置应用（macOS 14+）。只需要已安装的鼠�
 # 运行全部单元测试与集成测试
 swift test
 
-# 构建并自签名 .app（输出 build/鼠须管配置.app；加 --universal 可打 arm64 + x86_64 通用包）
+# 构建并自签名 .app（输出 build/RimeKit.app；加 --universal 可打 arm64 + x86_64 通用包）
 ./scripts/build-app.sh
 
-# 打包拖拽安装镜像（输出 build/鼠须管配置.dmg；同样支持 --universal）
+# 打包拖拽安装镜像（输出 build/RimeKit.dmg；同样支持 --universal）
 ./scripts/build-dmg.sh
 ```
 
 隔离目录测试：把 `RIME_USER_DIR` 指向别的目录时，应用只改那一份，备份写在该目录的 `.rime-kit-backup`，不会动 `~/Library/Rime`，也不会部署本机鼠须管：
 
 ```sh
-RIME_USER_DIR=/tmp/rime-test build/鼠须管配置.app/Contents/MacOS/RimeKitApp
+RIME_USER_DIR=/tmp/rime-test build/RimeKit.app/Contents/MacOS/RimeKitApp
 ```
 
 ## 预设

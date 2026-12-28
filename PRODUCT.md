@@ -20,7 +20,7 @@ macOS 上用鼠须管的人，包括不熟悉终端、不想折腾命令行或�
 
 ## Operating Context
 
-在 macOS 14+ 上直接打开 `鼠须管配置.app`（可从 `鼠须管配置.dmg` 拖入 `/Applications`，或本地运行 `./scripts/build-app.sh` 构建）。不设 `RIME_USER_DIR` 时读写 `~/Library/Rime`，备份保存在 `~/Library/Application Support/rime-kit/backups`，并部署 `/Library/Input Methods/Squirrel.app`。`RIME_USER_DIR` 指向别的目录时只改那一份，备份写在该目录的 `.rime-kit-backup`，不部署本机输入法。用窗口里的原生输入框试打，输入法是系统里的鼠须管，不是应用模拟的候选。
+在 macOS 14+ 上直接打开 `RimeKit.app`（可从 `RimeKit.dmg` 拖入 `/Applications`，或本地运行 `./scripts/build-app.sh` 构建）。不设 `RIME_USER_DIR` 时读写 `~/Library/Rime`，备份保存在 `~/Library/Application Support/rime-kit/backups`，并部署 `/Library/Input Methods/Squirrel.app`。`RIME_USER_DIR` 指向别的目录时只改那一份，备份写在该目录的 `.rime-kit-backup`，不部署本机输入法。用窗口里的原生输入框试打，输入法是系统里的鼠须管，不是应用模拟的候选。
 
 ## Capabilities and Constraints
 
@@ -43,7 +43,7 @@ macOS 上用鼠须管的人，包括不熟悉终端、不想折腾命令行或�
 
 ## Brand Commitments
 
-名称是「鼠须管配置」。界面文案使用简体中文，控件直接写它做的事。
+名称是「RimeKit」。界面文案使用简体中文，控件直接写它做的事。
 
 ## Evidence on Hand
 
