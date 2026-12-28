@@ -122,8 +122,11 @@ public final class RimeStore: @unchecked Sendable {
 
     // MARK: - Appearance & Presets
 
-    public func applyAppearance(scheme: String, layout: CandidateLayout, font: String, pageSize: Int, style: StyleOverrides = StyleOverrides(), definition: ColorSchemeDefinition? = nil, rawDefinition: [String: String]? = nil) throws -> [String] {
+    public func applyAppearance(scheme: String, darkScheme: String? = nil, layout: CandidateLayout, font: String, pageSize: Int, style: StyleOverrides = StyleOverrides(), definition: ColorSchemeDefinition? = nil, darkDefinition: ColorSchemeDefinition? = nil, rawDefinition: [String: String]? = nil) throws -> [String] {
         guard PanelPatcher.isASCIIIdent(scheme[...]) else { throw RimeKitError.invalidInput("皮肤 id 无效") }
+        if let darkScheme {
+            guard PanelPatcher.isASCIIIdent(darkScheme[...]) else { throw RimeKitError.invalidInput("深色皮肤 id 无效") }
+        }
         let trimmedFont = font.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedFont.isEmpty, font.count <= 128, !font.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) || CharacterSet.newlines.contains($0) }) else {
             throw RimeKitError.invalidInput("字体名称无效")
@@ -137,10 +140,14 @@ public final class RimeStore: @unchecked Sendable {
             let original = try readRequiredConfig("squirrel.custom.yaml")
             let menuOriginal = try readRequiredConfig("default.custom.yaml")
             if let rawDef = rawDefinition { _ = try PanelPatcher.cleanDefinition(scheme: scheme, definition: rawDef) }
-            if !PanelPatcher.schemeIDs(in: original).contains(scheme), definition == nil, rawDefinition == nil {
+            let existingIDs = PanelPatcher.schemeIDs(in: original)
+            if !existingIDs.contains(scheme), definition == nil, rawDefinition == nil {
                 throw RimeKitError.invalidInput("皮肤不在配置里，也没有可写入的定义")
             }
-            let updated = try PanelPatcher.applyPatch(yaml: original, selection: PatchSelection(scheme: scheme, layout: layout, font: font, style: style, definition: definition, rawDefinition: rawDefinition))
+            if let darkScheme, darkScheme != scheme, !existingIDs.contains(darkScheme), darkDefinition == nil, (definition == nil || SchemeCatalog.scheme(id: darkScheme) == nil) {
+                throw RimeKitError.invalidInput("深色皮肤不在配置里，也没有可写入的定义")
+            }
+            let updated = try PanelPatcher.applyPatch(yaml: original, selection: PatchSelection(scheme: scheme, darkScheme: darkScheme, layout: layout, font: font, style: style, definition: definition, darkDefinition: darkDefinition, rawDefinition: rawDefinition))
             let menuUpdated = try PanelPatcher.applyMenu(yaml: menuOriginal, pageSize: pageSize)
             return try commitChangeUnlocked(
                 action: "保存外观",

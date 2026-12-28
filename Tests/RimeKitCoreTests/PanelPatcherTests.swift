@@ -68,7 +68,7 @@ final class PanelPatcherTests: XCTestCase {
         XCTAssertEqual(panel.panelShadow, 0)
     }
 
-    func testApplyPatchUpdatesBothLightAndDarkColorSchemes() throws {
+    func testApplyPatchPairsDarkColorSchemeForLightSchemes() throws {
         let yaml = [
             "patch:",
             "  style/color_scheme: macos_dark",
@@ -82,8 +82,67 @@ final class PanelPatcherTests: XCTestCase {
             selection: PatchSelection(scheme: "wechat_light", layout: .stacked, font: "LXGW ZhenKai Slab GB")
         )
         XCTAssertTrue(next.contains("\n  style/color_scheme: wechat_light\n"))
-        XCTAssertTrue(next.contains("\n  style/color_scheme_dark: wechat_light\n"))
+        XCTAssertTrue(next.contains("\n  style/color_scheme_dark: wechat_dark\n"))
         XCTAssertTrue(next.contains("\n  show_notifications_when: appropriate\n"))
+
+        let standalone = try PanelPatcher.applyPatch(
+            yaml: yaml,
+            selection: PatchSelection(scheme: "win10", layout: .linear, font: "PingFang SC")
+        )
+        XCTAssertTrue(standalone.contains("\n  style/color_scheme: win10\n"))
+        XCTAssertTrue(standalone.contains("\n  style/color_scheme_dark: win10\n"))
+    }
+
+    func testApplyPatchInsertsPairedDarkSchemeDefinitionWhenMissing() throws {
+        let yaml = [
+            "patch:",
+            "  style/color_scheme: macos_dark",
+            "  style/color_scheme_dark: macos_dark",
+            "",
+        ].joined(separator: "\n")
+
+        let next = try PanelPatcher.applyPatch(
+            yaml: yaml,
+            selection: PatchSelection(scheme: "my", layout: .linear, font: "LXGW WenKai", definition: SchemeCatalog.scheme(id: "my"))
+        )
+        XCTAssertTrue(next.contains("\n  style/color_scheme: my\n"))
+        XCTAssertTrue(next.contains("\n  style/color_scheme_dark: my_dark\n"))
+        let ids = PanelPatcher.schemeIDs(in: next)
+        XCTAssertTrue(ids.contains("my"))
+        XCTAssertTrue(ids.contains("my_dark"))
+    }
+
+    func testApplyPatchSupportsCustomMixedLightAndDarkSchemes() throws {
+        let yaml = [
+            "patch:",
+            "  style/color_scheme: macos_light",
+            "  style/color_scheme_dark: macos_dark",
+            "  preset_color_schemes:",
+            "    my:",
+            "      candidate_list_layout: linear",
+            "    wechat_dark:",
+            "      candidate_list_layout: linear",
+            "    macos_dark:",
+            "      candidate_list_layout: linear",
+            "",
+        ].joined(separator: "\n")
+
+        let next = try PanelPatcher.applyPatch(
+            yaml: yaml,
+            selection: PatchSelection(
+                scheme: "my", darkScheme: "wechat_dark", layout: .stacked, font: "LXGW WenKai",
+                definition: SchemeCatalog.scheme(id: "my"), darkDefinition: SchemeCatalog.scheme(id: "wechat_dark")
+            )
+        )
+        XCTAssertTrue(next.contains("\n  style/color_scheme: my\n"))
+        XCTAssertTrue(next.contains("\n  style/color_scheme_dark: wechat_dark\n"))
+        XCTAssertTrue(next.contains("    my:\n      candidate_list_layout: stacked"))
+        XCTAssertTrue(next.contains("    wechat_dark:\n      candidate_list_layout: stacked"))
+        XCTAssertTrue(next.contains("    macos_dark:\n      candidate_list_layout: linear"))
+
+        let parsed = PanelPatcher.previewInput(yaml: next, schemeId: "my")
+        XCTAssertEqual(parsed.style["color_scheme"]?.stringValue, "my")
+        XCTAssertEqual(parsed.style["color_scheme_dark"]?.stringValue, "wechat_dark")
     }
 
     func testApplyPatchWritesLayoutAndFont() throws {
@@ -104,7 +163,7 @@ final class PanelPatcherTests: XCTestCase {
         XCTAssertTrue(next.contains("\n  style/label_font_face: \"LXGW WenKai\"\n"))
     }
 
-    func testApplyPatchOnlyUpdatesSelectedSchemeFontPreservingComments() throws {
+    func testApplyPatchUpdatesSelectedAndPairedDarkSchemeFontPreservingComments() throws {
         let yaml = [
             "patch:",
             #"  style/font_face: "PingFang SC""#,
@@ -112,6 +171,8 @@ final class PanelPatcherTests: XCTestCase {
             "    wechat_light:",
             "      font_face: PingFangSC # 候选词字体",
             "    wechat_dark:",
+            "      font_face: PingFangSC # 候选词字体",
+            "    mac_dark:",
             "      font_face: PingFangSC # 候选词字体",
             "",
         ].joined(separator: "\n")
@@ -121,7 +182,8 @@ final class PanelPatcherTests: XCTestCase {
             selection: PatchSelection(scheme: "wechat_light", layout: .stacked, font: "LXGW WenKai")
         )
         XCTAssertTrue(next.contains("    wechat_light:\n      font_face: \"LXGW WenKai\" # 候选词字体"))
-        XCTAssertTrue(next.contains("    wechat_dark:\n      font_face: PingFangSC # 候选词字体"))
+        XCTAssertTrue(next.contains("    wechat_dark:\n      font_face: \"LXGW WenKai\" # 候选词字体"))
+        XCTAssertTrue(next.contains("    mac_dark:\n      font_face: PingFangSC # 候选词字体"))
     }
 
     func testSchemeLayoutOverridesGlobalLayout() {
@@ -132,7 +194,7 @@ final class PanelPatcherTests: XCTestCase {
         XCTAssertEqual(panel.layout, .linear)
     }
 
-    func testApplyPatchOnlyUpdatesSelectedSchemeLayout() throws {
+    func testApplyPatchUpdatesSelectedAndPairedDarkSchemeLayout() throws {
         let yaml = [
             "patch:",
             "  style/candidate_list_layout: stacked",
@@ -140,6 +202,8 @@ final class PanelPatcherTests: XCTestCase {
             "    my:",
             "      candidate_list_layout: linear",
             "    my_dark:",
+            "      candidate_list_layout: linear",
+            "    macos_dark:",
             "      candidate_list_layout: linear",
             "",
         ].joined(separator: "\n")
@@ -149,7 +213,8 @@ final class PanelPatcherTests: XCTestCase {
             selection: PatchSelection(scheme: "my", layout: .stacked, font: "PingFang SC")
         )
         XCTAssertTrue(next.contains("    my:\n      candidate_list_layout: stacked"))
-        XCTAssertTrue(next.contains("    my_dark:\n      candidate_list_layout: linear"))
+        XCTAssertTrue(next.contains("    my_dark:\n      candidate_list_layout: stacked"))
+        XCTAssertTrue(next.contains("    macos_dark:\n      candidate_list_layout: linear"))
     }
 
     func testPreviewInputParsesStyleAndSchemeWithComments() {
@@ -299,5 +364,32 @@ final class PanelPatcherTests: XCTestCase {
         )
         XCTAssertTrue(next.contains("      candidate_spacing: 18"))
         XCTAssertEqual(PanelPatcher.previewInput(yaml: next, schemeId: "win10").scheme["candidate_spacing"], .number(18))
+        let resolved = PanelPatcher.resolvePanel(style: [:], scheme: PanelPatcher.previewInput(yaml: next, schemeId: "win10").scheme)
+        XCTAssertEqual(resolved.candidateSpacing, 18)
+    }
+
+    func testLegacyHorizontalKeyResolvedAndPatchedPerScheme() throws {
+        let yaml = [
+            "patch:",
+            "  style/candidate_list_layout: linear",
+            "  preset_color_schemes:",
+            "    mac_blue:",
+            "      horizontal: false # 竖排",
+            "    milan:",
+            "      horizontal: false",
+            "",
+        ].joined(separator: "\n")
+
+        let before = PanelPatcher.previewInput(yaml: yaml, schemeId: "mac_blue")
+        XCTAssertEqual(PanelPatcher.resolvePanel(style: before.style, scheme: before.scheme).layout, .stacked)
+
+        let next = try PanelPatcher.applyPatch(
+            yaml: yaml,
+            selection: PatchSelection(scheme: "mac_blue", layout: .linear, font: "PingFang SC")
+        )
+        XCTAssertTrue(next.contains("    mac_blue:\n      horizontal: true # 竖排"))
+        XCTAssertTrue(next.contains("    milan:\n      horizontal: false"))
+        let after = PanelPatcher.previewInput(yaml: next, schemeId: "mac_blue")
+        XCTAssertEqual(PanelPatcher.resolvePanel(style: after.style, scheme: after.scheme).layout, .linear)
     }
 }

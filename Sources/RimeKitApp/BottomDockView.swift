@@ -84,33 +84,52 @@ struct BottomDockView: View {
         }
     }
 
+    private var displayedSchemes: [ColorSchemeDefinition] {
+        let wantDark = viewModel.activeAppearanceSlot == .dark
+        var list = SchemeCatalog.all.filter { $0.isDark == wantDark }
+        if !list.contains(where: { $0.id == viewModel.activeSchemeId }),
+           let current = SchemeCatalog.scheme(id: viewModel.activeSchemeId) {
+            list.insert(current, at: 0)
+        }
+        return list
+    }
+
     private var paletteRail: some View {
-        ScrollViewReader { proxy in
+        let schemes = displayedSchemes
+        return ScrollViewReader { proxy in
             HStack(spacing: 6) {
                 stepBtn("chevron.left", "上一组配色") {
+                    guard !schemes.isEmpty else { return }
                     paletteScrollIndex = max(0, paletteScrollIndex - 5)
-                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { proxy.scrollTo(SchemeCatalog.all[paletteScrollIndex].id, anchor: .leading) }
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { proxy.scrollTo(schemes[paletteScrollIndex].id, anchor: .leading) }
                 }
                 ZStack(alignment: .trailing) {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: 8) {
-                            ForEach(SchemeCatalog.all) { s in
-                                SchemeTileView(scheme: s, isSelected: viewModel.selectedSchemeId == s.id) { viewModel.selectedSchemeId = s.id }.id(s.id)
+                            ForEach(schemes) { s in
+                                SchemeTileView(scheme: s, isSelected: viewModel.activeSchemeId == s.id) { viewModel.selectScheme(s.id) }.id(s.id)
                             }
                         }
                         .padding(.vertical, 12).padding(.leading, 2).padding(.trailing, 28)
+                        .background(HorizontalWheelScrollBridge())
                     }
                     LinearGradient(colors: [DesignTokens.dock.opacity(0), DesignTokens.dock], startPoint: .leading, endPoint: .trailing)
                         .frame(width: 18).allowsHitTesting(false)
                 }
                 stepBtn("chevron.right", "下一组配色") {
-                    paletteScrollIndex = min(SchemeCatalog.all.count - 1, paletteScrollIndex + 5)
-                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { proxy.scrollTo(SchemeCatalog.all[paletteScrollIndex].id, anchor: .trailing) }
+                    guard !schemes.isEmpty else { return }
+                    paletteScrollIndex = min(schemes.count - 1, paletteScrollIndex + 5)
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { proxy.scrollTo(schemes[paletteScrollIndex].id, anchor: .trailing) }
                 }
             }
             .onAppear {
-                paletteScrollIndex = SchemeCatalog.all.firstIndex(where: { $0.id == viewModel.selectedSchemeId }) ?? 0
-                proxy.scrollTo(viewModel.selectedSchemeId, anchor: .center)
+                paletteScrollIndex = schemes.firstIndex(where: { $0.id == viewModel.activeSchemeId }) ?? 0
+                proxy.scrollTo(viewModel.activeSchemeId, anchor: .center)
+            }
+            .onChange(of: viewModel.activeAppearanceSlot) { _, _ in
+                let nextSchemes = displayedSchemes
+                paletteScrollIndex = nextSchemes.firstIndex(where: { $0.id == viewModel.activeSchemeId }) ?? 0
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { proxy.scrollTo(viewModel.activeSchemeId, anchor: .center) }
             }
         }
     }
@@ -198,11 +217,16 @@ private struct SchemeTileView: View {
         return scheme.name
     }
 
+    private var isDarkTile: Bool { scheme.isDark }
+    private var tileBorder: Color {
+        scheme.borderColor.flatMap(RGBAColor.parseRimeHex)?.swiftUIColor ?? Color(hex: 0x1F2421, alpha: 0.08)
+    }
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: 6) {
                 ZStack {
-                    ((textRGBA.r + textRGBA.g + textRGBA.b) * 255 > 380 ? Color(hex: 0x232528) : Color(hex: 0xECEAE4))
+                    (isDarkTile ? Color(hex: 0x232528) : Color(hex: 0xECEAE4))
                     backRGBA.swiftUIColor
                     HStack(spacing: 4) {
                         Text("1 中").font(.custom("PingFang SC", size: 11).weight(.semibold)).monospacedDigit().foregroundStyle(hiText)
@@ -213,7 +237,7 @@ private struct SchemeTileView: View {
                 }
                 .frame(maxWidth: .infinity).frame(height: 44)
                 .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color(hex: 0x1F2421, alpha: 0.08), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(tileBorder, lineWidth: 1))
 
                 Text(shortName).font(isSelected ? DesignTokens.captionSemiboldFont : DesignTokens.captionMediumFont)
                     .foregroundStyle(isSelected ? DesignTokens.sage : DesignTokens.muted).lineLimit(1).truncationMode(.tail)

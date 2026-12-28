@@ -11,7 +11,7 @@ struct CandidatePreviewView: View {
 
     private func color(_ hex: String?, fallback: Color) -> Color { hex.flatMap(RGBAColor.parseRimeHex)?.swiftUIColor ?? fallback }
     private var candidateTextRGBA: RGBAColor { state.candidateTextColorHex.flatMap(RGBAColor.parseRimeHex) ?? RGBAColor(r: 17/255, g: 17/255, b: 17/255) }
-    private var isDarkSkin: Bool { (candidateTextRGBA.r + candidateTextRGBA.g + candidateTextRGBA.b) * 255 > 380 }
+    private var isDarkSkin: Bool { RGBAColor.isDarkSurface(back: backRGBA, text: candidateTextRGBA) }
     private var backRGBA: RGBAColor { state.backColorHex.flatMap(RGBAColor.parseRimeHex) ?? RGBAColor(r: 1, g: 1, b: 1) }
     private var scaleFactor: CGFloat { let safe = max(1, maxAvailableWidth - 48); return panelSize.width > safe && panelSize.width > 0 ? safe / panelSize.width : 1 }
 
@@ -35,7 +35,13 @@ struct CandidatePreviewView: View {
         let hiBg = color(state.hilitedBackColorHex, fallback: .clear)
         let hiText = color(state.hilitedTextColorHex, fallback: text)
         let hiLabel = color(state.hilitedLabelColorHex, fallback: hiText)
-        let hiComment = color(state.hilitedCommentColorHex, fallback: comment)
+        let hiComment = color(state.hilitedCommentColorHex, fallback: hiText.opacity(0.72))
+        let isLinear = drawn.layout == .linear
+        let hiliteRadius = min(drawn.hilitedCornerRadius, drawn.cornerRadius)
+        let rowSpacing: CGFloat = drawn.lineSpacing > 0 ? drawn.lineSpacing : 4
+        let linearSpacing: CGFloat = drawn.candidateSpacing > 0 ? max(2, drawn.candidateSpacing - 12) : 2
+        let horizontalPad = max(8.0, drawn.edgeInset.width)
+        let verticalPad = max(6.0, drawn.edgeInset.height)
         let items = ForEach(Array(words.enumerated()), id: \.offset) { idx, word in
             let on = idx == 0
             HStack(alignment: .firstTextBaseline, spacing: max(4, drawn.fontPoint * 0.35)) {
@@ -43,23 +49,26 @@ struct CandidatePreviewView: View {
                 Text(word).font(wordFont).foregroundStyle(on ? hiText : text)
                 if idx == 0 || idx == 3 { Text(idx == 0 ? "名词" : "动词").font(commentFont).foregroundStyle(on ? hiComment : comment) }
             }
-            .fixedSize().padding(.vertical, on ? 1 : 0).padding(.horizontal, on ? 5 : 0)
+            .fixedSize()
+            .frame(maxWidth: isLinear ? nil : .infinity, alignment: .leading)
+            .padding(.vertical, 2).padding(.horizontal, 6)
             .background {
                 if on {
-                    RoundedRectangle(cornerRadius: drawn.hilitedCornerRadius, style: .continuous).fill(hiBg)
+                    RoundedRectangle(cornerRadius: hiliteRadius, style: .continuous).fill(hiBg)
                         .shadow(color: drawn.highlightShadow > 0 ? Color.black.opacity(0.28) : .clear, radius: drawn.highlightShadow, x: 0, y: 1)
                 }
             }
         }
 
-        VStack(alignment: .leading, spacing: drawn.lineSpacing) {
+        VStack(alignment: .leading, spacing: rowSpacing) {
             if drawn.showPreedit {
-                Text("zhong'guo").font(Font(FontCatalog.resolveNSFont(named: state.fontFace, size: max(10, drawn.fontPoint * 0.85)))).foregroundStyle(text.opacity(0.72))
+                Text("zhong'guo").font(Font(FontCatalog.resolveNSFont(named: state.fontFace, size: max(10, drawn.fontPoint * 0.85))))
+                    .foregroundStyle(text.opacity(0.72)).padding(.horizontal, 6)
             }
-            if drawn.layout == .linear { HStack(alignment: .firstTextBaseline, spacing: drawn.lineSpacing) { items } }
-            else { VStack(alignment: .leading, spacing: drawn.lineSpacing) { items } }
+            if isLinear { HStack(alignment: .firstTextBaseline, spacing: linearSpacing) { items } }
+            else { VStack(alignment: .leading, spacing: rowSpacing) { items } }
         }
-        .padding(.horizontal, drawn.edgeInset.width).padding(.vertical, drawn.edgeInset.height)
+        .padding(.horizontal, horizontalPad).padding(.vertical, verticalPad)
         .background {
             ZStack {
                 if backRGBA.a < 0.99 {

@@ -63,4 +63,54 @@ final class SchemeCatalogTests: XCTestCase {
         XCTAssertNil(RGBAColor.parseRimeHex("0xZZZZZZ"))
         XCTAssertNil(RGBAColor.parseRimeHex("0x123456789"))
     }
+
+    func testAllSchemesHaveValidColorsHighlightsAndCornerRadii() {
+        for s in SchemeCatalog.all {
+            let back = s.backColor.flatMap(RGBAColor.parseRimeHex)
+            XCTAssertNotNil(back, "\(s.id) must have valid backColor")
+            let hiBg = s.hilitedCandidateBackColor.flatMap(RGBAColor.parseRimeHex)
+            XCTAssertNotNil(hiBg, "\(s.id) must define hilitedCandidateBackColor")
+            let hiText = s.hilitedCandidateTextColor.flatMap(RGBAColor.parseRimeHex)
+            XCTAssertNotNil(hiText, "\(s.id) must define hilitedCandidateTextColor")
+            XCTAssertNotNil(s.hilitedCornerRadius, "\(s.id) must define hilitedCornerRadius")
+            if let cr = s.cornerRadius, let hcr = s.hilitedCornerRadius {
+                XCTAssertLessThanOrEqual(hcr, cr, "\(s.id) hilitedCornerRadius should not exceed cornerRadius")
+            }
+            for (name, hex) in [
+                ("borderColor", s.borderColor), ("textColor", s.textColor),
+                ("candidateTextColor", s.candidateTextColor), ("labelColor", s.labelColor),
+                ("commentTextColor", s.commentTextColor), ("hilitedBackColor", s.hilitedBackColor),
+                ("hilitedCandidateLabelColor", s.hilitedCandidateLabelColor),
+                ("hilitedLabelColor", s.hilitedLabelColor), ("hilitedCommentTextColor", s.hilitedCommentTextColor),
+            ] where hex != nil {
+                XCTAssertNotNil(RGBAColor.parseRimeHex(hex!), "\(s.id).\(name) invalid hex: \(hex!)")
+            }
+        }
+    }
+
+    func testIsDarkSurfaceClassificationForTrickySchemes() {
+        func isDark(_ id: String) -> Bool {
+            let s = SchemeCatalog.scheme(id: id)!
+            let back = RGBAColor.parseRimeHex(s.backColor!)!
+            let text = s.candidateTextColor.flatMap(RGBAColor.parseRimeHex) ?? RGBAColor(r: 0, g: 0, b: 0)
+            return RGBAColor.isDarkSurface(back: back, text: text)
+        }
+        XCTAssertTrue(isDark("starcraft"))
+        XCTAssertFalse(isDark("nord_light"))
+        XCTAssertTrue(isDark("nord_dark"))
+        XCTAssertTrue(isDark("macos_dark"))
+        XCTAssertFalse(isDark("macos_light"))
+        XCTAssertFalse(isDark("my"))
+        XCTAssertTrue(isDark("my_dark"))
+    }
+
+    func testDarkSchemePairing() {
+        XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "my"), "my_dark")
+        XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "macos_light"), "macos_dark")
+        XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "wechat_light"), "wechat_dark")
+        XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "mac_light"), "mac_dark")
+        XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "nord_light"), "nord_dark")
+        XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "my_dark"), "my_dark")
+        XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "win10"), "win10")
+    }
 }

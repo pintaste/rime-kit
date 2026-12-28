@@ -4,9 +4,11 @@ import RimeKitCore
 
 enum StatusTone: Equatable { case neutral, ok, err }
 enum ActiveOperation: Equatable { case none, savingAppearance, restoring, togglingIce, togglingModel, installingIce, installingModel }
+enum AppearanceSlot: String, CaseIterable, Equatable { case light, dark }
 
 struct AppearanceDraft: Equatable {
     var schemeId: String
+    var darkSchemeId: String
     var isHorizontal: Bool
     var pageSize, fontPoint, labelFontPoint: Int
     var inlinePreedit: Bool
@@ -25,6 +27,9 @@ final class CancellationFlag: @unchecked Sendable {
 @Observable
 final class AppViewModel {
     var selectedSchemeId = "macos_dark"
+    var selectedDarkSchemeId = "macos_dark"
+    var activeAppearanceSlot: AppearanceSlot = .light
+    private var isDarkSchemeLinked = true
     var isHorizontal = false
     var pageSize = 8
     var fontPoint = 16
@@ -60,9 +65,32 @@ final class AppViewModel {
     private let installCancelFlag = CancellationFlag()
 
     var currentDraft: AppearanceDraft {
-        AppearanceDraft(schemeId: selectedSchemeId, isHorizontal: isHorizontal, pageSize: clamp(pageSize, 1, 9), fontPoint: clamp(fontPoint, 10, 28), labelFontPoint: clamp(labelFontPoint, 8, 24), inlinePreedit: inlinePreedit, font: selectedFont)
+        AppearanceDraft(schemeId: selectedSchemeId, darkSchemeId: selectedDarkSchemeId, isHorizontal: isHorizontal, pageSize: clamp(pageSize, 1, 9), fontPoint: clamp(fontPoint, 10, 28), labelFontPoint: clamp(labelFontPoint, 8, 24), inlinePreedit: inlinePreedit, font: selectedFont)
     }
-    var currentSchemeName: String { SchemeCatalog.scheme(id: selectedSchemeId)?.name ?? selectedSchemeId }
+    var activeSchemeId: String { activeAppearanceSlot == .light ? selectedSchemeId : selectedDarkSchemeId }
+    var currentSchemeName: String { SchemeCatalog.scheme(id: activeSchemeId)?.name ?? activeSchemeId }
+    var lightSchemeShortName: String { Self.shortSchemeName(for: selectedSchemeId) }
+    var darkSchemeShortName: String { Self.shortSchemeName(for: selectedDarkSchemeId) }
+
+    static func shortSchemeName(for id: String) -> String {
+        guard let name = SchemeCatalog.scheme(id: id)?.name else { return id }
+        if let i = name.firstIndex(of: "／") { return String(name[..<i]).trimmingCharacters(in: .whitespaces) }
+        if let r = name.range(of: " / ") { return String(name[..<r.lowerBound]).trimmingCharacters(in: .whitespaces) }
+        return name
+    }
+
+    func selectScheme(_ id: String) {
+        switch activeAppearanceSlot {
+        case .light:
+            selectedSchemeId = id
+            if isDarkSchemeLinked {
+                selectedDarkSchemeId = SchemeCatalog.darkSchemeId(for: id)
+            }
+        case .dark:
+            selectedDarkSchemeId = id
+            isDarkSchemeLinked = (id == SchemeCatalog.darkSchemeId(for: selectedSchemeId))
+        }
+    }
     var currentFontShortName: String {
         fontOptions.first(where: { $0.familyName == selectedFont })?.displayName
             .replacingOccurrences(of: " Slab GB", with: "").replacingOccurrences(of: "（当前配置）", with: "") ?? selectedFont
@@ -160,6 +188,12 @@ final class AppViewModel {
     private func applyLoadedConfigToDraft() {
         let initStyle = PanelPatcher.previewInput(yaml: squirrelYaml, schemeId: "macos_light").style
         if let saved = initStyle["color_scheme"]?.stringValue, SchemeCatalog.scheme(id: saved) != nil { selectedSchemeId = saved } else { selectedSchemeId = "macos_dark" }
+        if let savedDark = initStyle["color_scheme_dark"]?.stringValue, SchemeCatalog.scheme(id: savedDark) != nil {
+            selectedDarkSchemeId = savedDark
+        } else {
+            selectedDarkSchemeId = SchemeCatalog.darkSchemeId(for: selectedSchemeId)
+        }
+        isDarkSchemeLinked = (selectedDarkSchemeId == SchemeCatalog.darkSchemeId(for: selectedSchemeId))
         pageSize = clamp(PanelPatcher.parsePageSize(from: defaultYaml) ?? 8, 1, 9)
         let active = PanelPatcher.previewInput(yaml: squirrelYaml, schemeId: selectedSchemeId)
         func pick(_ k: String) -> ScalarValue? { active.scheme[k] ?? active.style[k] }
@@ -170,7 +204,7 @@ final class AppViewModel {
         fontPoint = clamp(fp, 10, 28)
         labelFontPoint = clamp(pick("label_font_point")?.intValue ?? fp, 8, 24)
         inlinePreedit = pick("inline_preedit")?.boolValue ?? true
-        isHorizontal = (pick("candidate_list_layout")?.stringValue ?? "stacked") == "linear"
+        isHorizontal = PanelPatcher.resolvePanel(style: active.style, scheme: active.scheme).layout == .linear
         savedDraft = currentDraft
     }
 
@@ -180,8 +214,9 @@ final class AppViewModel {
         applySnapshot(files: snap.0, status: snap.1, entries: snap.2)
     }
 
-    func previewState() -> CandidatePreviewState {
-        let base = SchemeCatalog.scheme(id: selectedSchemeId) ?? SchemeCatalog.all[0]
+    func previewState(for overrideSchemeId: String? = nil) -> CandidatePreviewState {
+        let targetId = overrideSchemeId ?? selectedSchemeId
+        let base = SchemeCatalog.scheme(id: targetId) ?? SchemeCatalog.all[0]
         let input = PanelPatcher.previewInput(yaml: squirrelYaml, schemeId: base.id)
         let layoutStr = isHorizontal ? "linear" : "stacked"
         let fp = clamp(fontPoint, 10, 28), lfp = clamp(labelFontPoint, 8, 24), ps = clamp(pageSize, 1, 9)
@@ -193,7 +228,7 @@ final class AppViewModel {
         for (k, v) in base.toDictionary() { merged[k] = PanelPatcher.parseScalar(v) }
         for (k, v) in input.scheme { merged[k] = v }
         var resolvedScheme = merged
-        for (k, v) in [("font_face", ScalarValue.string(selectedFont)), ("label_font_face", .string(selectedFont)), ("candidate_list_layout", .string(layoutStr)), ("font_point", .number(Double(fp))), ("label_font_point", .number(Double(lfp))), ("inline_preedit", .bool(inlinePreedit))] where resolvedScheme[k] != nil {
+        for (k, v) in [("font_face", ScalarValue.string(selectedFont)), ("label_font_face", .string(selectedFont)), ("candidate_list_layout", .string(layoutStr)), ("horizontal", .bool(isHorizontal)), ("font_point", .number(Double(fp))), ("label_font_point", .number(Double(lfp))), ("inline_preedit", .bool(inlinePreedit))] where resolvedScheme[k] != nil {
             resolvedScheme[k] = v
         }
         let resolved = PanelPatcher.resolvePanel(style: style, scheme: resolvedScheme)
@@ -212,10 +247,10 @@ final class AppViewModel {
 
     func saveAppearance() async {
         guard canSaveAppearance, let store else { return }
-        let draft = currentDraft, def = SchemeCatalog.scheme(id: draft.schemeId)
+        let draft = currentDraft, def = SchemeCatalog.scheme(id: draft.schemeId), darkDef = SchemeCatalog.scheme(id: draft.darkSchemeId)
         activeOperation = .savingAppearance; showToast("正在保存外观…", tone: .neutral, autoDismiss: false)
         let res: Result<[String], Error> = await Task.detached(priority: .userInitiated) {
-            do { return .success(try store.applyAppearance(scheme: draft.schemeId, layout: draft.isHorizontal ? .linear : .stacked, font: draft.font, pageSize: draft.pageSize, style: StyleOverrides(inlinePreedit: draft.inlinePreedit, fontPoint: draft.fontPoint, labelFontPoint: draft.labelFontPoint), definition: def)) }
+            do { return .success(try store.applyAppearance(scheme: draft.schemeId, darkScheme: draft.darkSchemeId, layout: draft.isHorizontal ? .linear : .stacked, font: draft.font, pageSize: draft.pageSize, style: StyleOverrides(inlinePreedit: draft.inlinePreedit, fontPoint: draft.fontPoint, labelFontPoint: draft.labelFontPoint), definition: def, darkDefinition: darkDef)) }
             catch { return .failure(error) }
         }.value
         activeOperation = .none

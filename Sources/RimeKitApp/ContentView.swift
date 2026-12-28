@@ -56,7 +56,7 @@ struct ContentView: View {
                 }
             }
             .buttonStyle(SagePrimaryButtonStyle(height: 28)).disabled(!viewModel.canSaveAppearance)
-        }.frame(height: 36)
+        }.frame(height: 52)
     }
 
     private func statusPill(_ title: String, active: Bool) -> some View {
@@ -79,13 +79,16 @@ struct ContentView: View {
                 Spacer(minLength: 12)
                 VStack(spacing: 24) {
                     VStack(spacing: 12) {
-                        HStack(spacing: 8) {
-                            Text(viewModel.currentSchemeName); Text("·").opacity(0.45)
-                            Text(viewModel.isHorizontal ? "横排" : "竖排"); Text("·").opacity(0.45)
-                            Text("\(viewModel.fontPoint)pt").monospacedDigit()
-                        }.font(DesignTokens.captionFont).foregroundStyle(DesignTokens.muted)
+                        HStack(spacing: 10) {
+                            appearanceSlotToggle
+                            HStack(spacing: 6) {
+                                Text("·").opacity(0.45)
+                                Text(viewModel.isHorizontal ? "横排" : "竖排"); Text("·").opacity(0.45)
+                                Text("\(viewModel.fontPoint)pt").monospacedDigit()
+                            }.font(DesignTokens.captionFont).foregroundStyle(DesignTokens.muted)
+                        }
 
-                        CandidatePreviewView(state: viewModel.previewState(), maxAvailableWidth: geo.size.width)
+                        CandidatePreviewView(state: viewModel.previewState(for: viewModel.activeSchemeId), maxAvailableWidth: geo.size.width)
                     }
                     TrialTextField(text: $viewModel.trialText, placeholder: "用鼠须管试打：例如 zhongguo")
                 }
@@ -124,5 +127,36 @@ struct ContentView: View {
         .background(Capsule().fill(DesignTokens.dock))
         .overlay(Capsule().strokeBorder(tone == .err ? DesignTokens.err.opacity(0.35) : DesignTokens.whisper, lineWidth: 1))
         .shadow(color: Color(hex: 0x1F2421, alpha: 0.10), radius: 12, x: 0, y: 6)
+    }
+
+    private var appearanceSlotToggle: some View {
+        HStack(spacing: 2) {
+            slotToggleButton(icon: "sun.max", title: "浅色 · \(viewModel.lightSchemeShortName)", active: viewModel.activeAppearanceSlot == .light) {
+                viewModel.activeAppearanceSlot = .light
+            }
+            slotToggleButton(icon: "moon", title: "深色 · \(viewModel.darkSchemeShortName)", active: viewModel.activeAppearanceSlot == .dark) {
+                viewModel.activeAppearanceSlot = .dark
+            }
+        }
+        .padding(2)
+        .background(Capsule().fill(DesignTokens.track))
+        .overlay(Capsule().strokeBorder(DesignTokens.hair, lineWidth: 1))
+        .help("点击切换正在编辑的浅色 / 深色模式配色，底部配色栏可分别指定")
+    }
+
+    private func slotToggleButton(icon: String, title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            if reduceMotion { action() } else { withAnimation(.easeOut(duration: 0.16)) { action() } }
+        } label: {
+            HStack(spacing: 3.5) {
+                Image(systemName: icon).font(.system(size: 9.5, weight: .semibold))
+                Text(title).font(active ? DesignTokens.captionSemiboldFont : DesignTokens.captionFont).lineLimit(1)
+            }
+            .foregroundStyle(active ? DesignTokens.ink : DesignTokens.muted)
+            .padding(.horizontal, 9).frame(height: 22)
+            .background(Capsule().fill(active ? DesignTokens.dock : .clear).shadow(color: active ? Color(hex: 0x1F2421, alpha: 0.08) : .clear, radius: 1.5, x: 0, y: 0.5))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }

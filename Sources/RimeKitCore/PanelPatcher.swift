@@ -29,12 +29,12 @@ public struct ResolvedPanel: Equatable, Sendable {
     public let showPreedit: Bool
     public let highlightShadow, panelShadow: Double
     public let layout: CandidateLayout
-    public let lineSpacing: Double
-    public init(fontFace: String?, cornerRadius: Double, hilitedCornerRadius: Double, fontPoint: Double, labelFontPoint: Double, edgeInset: EdgeInset, showPreedit: Bool, highlightShadow: Double, panelShadow: Double, layout: CandidateLayout, lineSpacing: Double) {
+    public let lineSpacing, candidateSpacing: Double
+    public init(fontFace: String?, cornerRadius: Double, hilitedCornerRadius: Double, fontPoint: Double, labelFontPoint: Double, edgeInset: EdgeInset, showPreedit: Bool, highlightShadow: Double, panelShadow: Double, layout: CandidateLayout, lineSpacing: Double, candidateSpacing: Double = 0) {
         self.fontFace = fontFace; self.cornerRadius = cornerRadius; self.hilitedCornerRadius = hilitedCornerRadius
         self.fontPoint = fontPoint; self.labelFontPoint = labelFontPoint; self.edgeInset = edgeInset
         self.showPreedit = showPreedit; self.highlightShadow = highlightShadow; self.panelShadow = panelShadow
-        self.layout = layout; self.lineSpacing = lineSpacing
+        self.layout = layout; self.lineSpacing = lineSpacing; self.candidateSpacing = candidateSpacing
     }
 }
 
@@ -53,14 +53,16 @@ public struct StyleOverrides: Equatable, Sendable {
 
 public struct PatchSelection: Equatable, Sendable {
     public let scheme: String
+    public let darkScheme: String?
     public let layout: CandidateLayout
     public let font: String
     public let style: StyleOverrides
     public let definition: ColorSchemeDefinition?
+    public let darkDefinition: ColorSchemeDefinition?
     public let rawDefinition: [String: String]?
-    public init(scheme: String, layout: CandidateLayout, font: String, style: StyleOverrides = StyleOverrides(), definition: ColorSchemeDefinition? = nil, rawDefinition: [String: String]? = nil) {
-        self.scheme = scheme; self.layout = layout; self.font = font; self.style = style
-        self.definition = definition; self.rawDefinition = rawDefinition
+    public init(scheme: String, darkScheme: String? = nil, layout: CandidateLayout, font: String, style: StyleOverrides = StyleOverrides(), definition: ColorSchemeDefinition? = nil, darkDefinition: ColorSchemeDefinition? = nil, rawDefinition: [String: String]? = nil) {
+        self.scheme = scheme; self.darkScheme = darkScheme; self.layout = layout; self.font = font; self.style = style
+        self.definition = definition; self.darkDefinition = darkDefinition; self.rawDefinition = rawDefinition
     }
 }
 
@@ -251,6 +253,13 @@ public enum PanelPatcher {
         let bw = pick("border_width")?.doubleValue ?? 0, bh = pick("border_height")?.doubleValue ?? 0
         let vertical = pick("text_orientation")?.stringValue == "vertical"
         let fp = pick("font_point")?.doubleValue ?? 16
+        let resolvedLayout: CandidateLayout = {
+            if let s = scheme["candidate_list_layout"]?.stringValue, let l = CandidateLayout(rawValue: s) { return l }
+            if let h = scheme["horizontal"]?.boolValue { return h ? .linear : .stacked }
+            if let s = style["candidate_list_layout"]?.stringValue, let l = CandidateLayout(rawValue: s) { return l }
+            if let h = style["horizontal"]?.boolValue { return h ? .linear : .stacked }
+            return .stacked
+        }()
         return ResolvedPanel(
             fontFace: pick("font_face")?.stringValue, cornerRadius: corner,
             hilitedCornerRadius: pick("hilited_corner_radius")?.doubleValue ?? 0,
@@ -258,8 +267,9 @@ public enum PanelPatcher {
             edgeInset: vertical ? EdgeInset(width: bh + corner, height: bw + corner) : EdgeInset(width: bw + corner, height: bh + corner),
             showPreedit: pick("inline_preedit")?.boolValue != true,
             highlightShadow: pick("shadow_size")?.doubleValue ?? 0, panelShadow: 0,
-            layout: CandidateLayout(rawValue: pick("candidate_list_layout")?.stringValue ?? "stacked") ?? .stacked,
-            lineSpacing: pick("line_spacing")?.doubleValue ?? 0
+            layout: resolvedLayout,
+            lineSpacing: pick("line_spacing")?.doubleValue ?? 0,
+            candidateSpacing: pick("candidate_spacing")?.doubleValue ?? 0
         )
     }
 
@@ -343,18 +353,31 @@ public enum PanelPatcher {
     }
 
     public static func applyPatch(yaml: String, selection: PatchSelection) throws -> String {
+        let darkScheme = selection.darkScheme ?? SchemeCatalog.darkSchemeId(for: selection.scheme)
         var next = yaml
-        if let def = selection.definition { next = try insertScheme(yaml: next, definition: def) }
-        else if let rawDef = selection.rawDefinition { next = try insertScheme(yaml: next, id: selection.scheme, fields: try cleanDefinition(scheme: selection.scheme, definition: rawDef)) }
+        if let def = selection.definition {
+            next = try insertScheme(yaml: next, definition: def)
+        } else if let rawDef = selection.rawDefinition {
+            next = try insertScheme(yaml: next, id: selection.scheme, fields: try cleanDefinition(scheme: selection.scheme, definition: rawDef))
+        }
+        if darkScheme != selection.scheme {
+            if let darkDef = selection.darkDefinition {
+                next = try insertScheme(yaml: next, definition: darkDef)
+            } else if selection.definition != nil, let catalogDark = SchemeCatalog.scheme(id: darkScheme) {
+                next = try insertScheme(yaml: next, definition: catalogDark)
+            }
+        }
 
         // Stack-small fixed update lists (max 8 keys) — zero Dictionary/Set allocations!
         var styleKeys: [(StaticString, String)] = [
-            ("color_scheme", selection.scheme), ("color_scheme_dark", selection.scheme),
+            ("color_scheme", selection.scheme), ("color_scheme_dark", darkScheme),
             ("candidate_list_layout", selection.layout.rawValue),
             ("font_face", selection.font), ("label_font_face", selection.font),
         ]
         var schemeKeys: [(StaticString, String)] = [
-            ("font_face", selection.font), ("label_font_face", selection.font), ("candidate_list_layout", selection.layout.rawValue),
+            ("font_face", selection.font), ("label_font_face", selection.font),
+            ("candidate_list_layout", selection.layout.rawValue),
+            ("horizontal", selection.layout == .linear ? "true" : "false"),
         ]
         if let v = selection.style.inlinePreedit { let s = v ? "true" : "false"; styleKeys.append(("inline_preedit", s)); schemeKeys.append(("inline_preedit", s)) }
         if let v = selection.style.fontPoint { let s = String(v); styleKeys.append(("font_point", s)); schemeKeys.append(("font_point", s)) }
@@ -363,54 +386,59 @@ public enum PanelPatcher {
         var seenMask: UInt16 = 0
         return try UTF8Buf.withBytes(next) { b in
             try UTF8Buf.withBytes(selection.scheme) { targetB in
-                var out: [UInt8] = []; out.reserveCapacity(b.count + 256)
-                var patchInsertOffset: Int? = nil
-                var inPresets = false, inTarget = false, firstLine = true
+                try UTF8Buf.withBytes(darkScheme) { darkTargetB in
+                    var out: [UInt8] = []; out.reserveCapacity(b.count + 256)
+                    var patchInsertOffset: Int? = nil
+                    var inPresets = false, inTarget = false, firstLine = true
 
-                UTF8Buf.forEachLine(b) { line in
-                    if !firstLine { out.append(10) }; firstLine = false
-                    let ind = UTF8Buf.indent(b, line)
-                    if patchInsertOffset == nil && ind == 0 && UTF8Buf.equals(b, UTF8Buf.trim(b, line), "patch:") {
-                        UTF8Buf.append(&out, b, line); patchInsertOffset = out.count; return
-                    }
-                    if inPresets {
-                        if UTF8Buf.isTopPatchChild(b, line) { inPresets = false; inTarget = false }
-                        else if ind == 4 {
-                            let hdr = UTF8Buf.trim(b, .init(start: line.start + 4, end: line.end))
-                            inTarget = hdr.count >= 2 && b[hdr.end - 1] == 58 && UTF8Buf.equalsBytes(b, .init(start: hdr.start, end: hdr.end - 1), targetB)
-                            UTF8Buf.append(&out, b, line); return
-                        } else if inTarget && ind == 6, let colon = UTF8Buf.firstByte(b, line, 58) {
-                            let kSpan = UTF8Buf.Span(start: line.start + 6, end: colon)
-                            for (lit, val) in schemeKeys where UTF8Buf.equals(b, kSpan, lit) {
-                                appendReplacedLine(&out, b, line: line, colon: colon, newVal: val); return
-                            }
-                            UTF8Buf.append(&out, b, line); return
+                    UTF8Buf.forEachLine(b) { line in
+                        if !firstLine { out.append(10) }; firstLine = false
+                        let ind = UTF8Buf.indent(b, line)
+                        if patchInsertOffset == nil && ind == 0 && UTF8Buf.equals(b, UTF8Buf.trim(b, line), "patch:") {
+                            UTF8Buf.append(&out, b, line); patchInsertOffset = out.count; return
                         }
-                    }
-                    if !inPresets && ind == 2 {
-                        let body = UTF8Buf.Span(start: line.start + 2, end: line.end)
-                        if UTF8Buf.equals(b, UTF8Buf.trim(b, body), "preset_color_schemes:") { inPresets = true; UTF8Buf.append(&out, b, line); return }
-                        if UTF8Buf.startsWith(b, body, "style/"), let colon = UTF8Buf.firstByte(b, body, 58) {
-                            let kSpan = UTF8Buf.Span(start: body.start + 6, end: colon)
-                            for i in 0..<styleKeys.count where (seenMask & (1 << i)) == 0 && UTF8Buf.equals(b, kSpan, styleKeys[i].0) {
-                                seenMask |= (1 << i)
-                                appendReplacedLine(&out, b, line: line, colon: colon, newVal: styleKeys[i].1); return
+                        if inPresets {
+                            if UTF8Buf.isTopPatchChild(b, line) { inPresets = false; inTarget = false }
+                            else if ind == 4 {
+                                let hdr = UTF8Buf.trim(b, .init(start: line.start + 4, end: line.end))
+                                let idSpan = UTF8Buf.Span(start: hdr.start, end: max(hdr.start, hdr.end - 1))
+                                inTarget = hdr.count >= 2 && b[hdr.end - 1] == 58 && (
+                                    UTF8Buf.equalsBytes(b, idSpan, targetB) || UTF8Buf.equalsBytes(b, idSpan, darkTargetB)
+                                )
+                                UTF8Buf.append(&out, b, line); return
+                            } else if inTarget && ind == 6, let colon = UTF8Buf.firstByte(b, line, 58) {
+                                let kSpan = UTF8Buf.Span(start: line.start + 6, end: colon)
+                                for (lit, val) in schemeKeys where UTF8Buf.equals(b, kSpan, lit) {
+                                    appendReplacedLine(&out, b, line: line, colon: colon, newVal: val); return
+                                }
+                                UTF8Buf.append(&out, b, line); return
                             }
                         }
+                        if !inPresets && ind == 2 {
+                            let body = UTF8Buf.Span(start: line.start + 2, end: line.end)
+                            if UTF8Buf.equals(b, UTF8Buf.trim(b, body), "preset_color_schemes:") { inPresets = true; UTF8Buf.append(&out, b, line); return }
+                            if UTF8Buf.startsWith(b, body, "style/"), let colon = UTF8Buf.firstByte(b, body, 58) {
+                                let kSpan = UTF8Buf.Span(start: body.start + 6, end: colon)
+                                for i in 0..<styleKeys.count where (seenMask & (1 << i)) == 0 && UTF8Buf.equals(b, kSpan, styleKeys[i].0) {
+                                    seenMask |= (1 << i)
+                                    appendReplacedLine(&out, b, line: line, colon: colon, newVal: styleKeys[i].1); return
+                                }
+                            }
+                        }
+                        UTF8Buf.append(&out, b, line)
                     }
-                    UTF8Buf.append(&out, b, line)
-                }
 
-                let fullMask: UInt16 = (1 << styleKeys.count) - 1
-                if seenMask != fullMask {
-                    guard let insertAt = patchInsertOffset else { throw RimeKitError.patchFailed("找不到 patch") }
-                    var ins: [UInt8] = []
-                    for i in stride(from: styleKeys.count - 1, through: 0, by: -1) where (seenMask & (1 << i)) == 0 {
-                        UTF8Buf.appendLit(&ins, "\n  style/"); UTF8Buf.appendLit(&ins, styleKeys[i].0); UTF8Buf.appendLit(&ins, ": "); appendYamlScalar(&ins, styleKeys[i].1)
+                    let fullMask: UInt16 = (1 << styleKeys.count) - 1
+                    if seenMask != fullMask {
+                        guard let insertAt = patchInsertOffset else { throw RimeKitError.patchFailed("找不到 patch") }
+                        var ins: [UInt8] = []
+                        for i in stride(from: styleKeys.count - 1, through: 0, by: -1) where (seenMask & (1 << i)) == 0 {
+                            UTF8Buf.appendLit(&ins, "\n  style/"); UTF8Buf.appendLit(&ins, styleKeys[i].0); UTF8Buf.appendLit(&ins, ": "); appendYamlScalar(&ins, styleKeys[i].1)
+                        }
+                        out.insert(contentsOf: ins, at: insertAt)
                     }
-                    out.insert(contentsOf: ins, at: insertAt)
+                    return String(decoding: out, as: UTF8.self)
                 }
-                return String(decoding: out, as: UTF8.self)
             }
         }
     }
@@ -427,8 +455,8 @@ public enum PanelPatcher {
 
     private static let previewStyleKeys: [StaticString] = [
         "font_face", "corner_radius", "border_height", "border_width", "text_orientation",
-        "inline_preedit", "shadow_size", "candidate_list_layout", "line_spacing",
-        "hilited_corner_radius", "font_point", "label_font_point", "color_scheme",
+        "inline_preedit", "shadow_size", "candidate_list_layout", "horizontal", "line_spacing",
+        "candidate_spacing", "hilited_corner_radius", "font_point", "label_font_point", "color_scheme", "color_scheme_dark",
     ]
 
     public static func previewInput(yaml: String, schemeId: String) -> PreviewInputResult {
