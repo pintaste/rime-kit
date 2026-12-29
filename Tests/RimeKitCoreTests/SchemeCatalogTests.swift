@@ -2,12 +2,16 @@ import XCTest
 @testable import RimeKitCore
 
 final class SchemeCatalogTests: XCTestCase {
-    func testAll23BuiltInSchemesPresent() {
-        XCTAssertEqual(SchemeCatalog.all.count, 23)
+    func testAllBuiltInSchemesPresent() {
+        XCTAssertEqual(SchemeCatalog.all.count, 27)
         let ids = SchemeCatalog.all.map(\.id)
-        XCTAssertEqual(Set(ids).count, 23)
+        XCTAssertEqual(Set(ids).count, 27)
         XCTAssertEqual(ids.first, "macos_light")
         XCTAssertEqual(ids.last, "nord_dark")
+        XCTAssertNotNil(SchemeCatalog.scheme(id: "liquid_glass_light"))
+        XCTAssertNotNil(SchemeCatalog.scheme(id: "liquid_glass_dark"))
+        XCTAssertNotNil(SchemeCatalog.scheme(id: "liquid_glass_frost_light"))
+        XCTAssertNotNil(SchemeCatalog.scheme(id: "liquid_glass_frost_dark"))
         XCTAssertNotNil(SchemeCatalog.scheme(id: "win10"))
         XCTAssertNotNil(SchemeCatalog.scheme(id: "solarized_dark"))
         XCTAssertNotNil(SchemeCatalog.scheme(id: "starcraft"))
@@ -100,6 +104,10 @@ final class SchemeCatalogTests: XCTestCase {
         XCTAssertTrue(isDark("nord_dark"))
         XCTAssertTrue(isDark("macos_dark"))
         XCTAssertFalse(isDark("macos_light"))
+        XCTAssertFalse(isDark("liquid_glass_light"))
+        XCTAssertTrue(isDark("liquid_glass_dark"))
+        XCTAssertFalse(isDark("liquid_glass_frost_light"))
+        XCTAssertTrue(isDark("liquid_glass_frost_dark"))
         XCTAssertFalse(isDark("my"))
         XCTAssertTrue(isDark("my_dark"))
     }
@@ -107,6 +115,8 @@ final class SchemeCatalogTests: XCTestCase {
     func testDarkSchemePairing() {
         XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "my"), "my_dark")
         XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "macos_light"), "macos_dark")
+        XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "liquid_glass_light"), "liquid_glass_dark")
+        XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "liquid_glass_frost_light"), "liquid_glass_frost_dark")
         XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "wechat_light"), "wechat_dark")
         XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "mac_light"), "mac_dark")
         XCTAssertEqual(SchemeCatalog.darkSchemeId(for: "nord_light"), "nord_dark")
